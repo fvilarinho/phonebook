@@ -106,8 +106,6 @@ function loadSecretsAttributes() {
 
     export BACKEND_HOST=$(getAttribute "backend.host" "$SECRETS_FILENAME")
     export DEBUG_ENABLED=$(getAttribute "backend.debug.enabled" "$SECRETS_FILENAME")
-    export OBSERVABILITY_ENABLED=$(getAttribute "backend.observability.enabled" "$SECRETS_FILENAME")
-    export OBSERVABILITY_LOGS_URL=$(getAttribute "backend.observability.logs.url" "$SECRETS_FILENAME")
 
     export DB_HOST=$(getAttribute "database.host" "$SECRETS_FILENAME")
     export DB_NAME=$(getAttribute "database.name" "$SECRETS_FILENAME")
