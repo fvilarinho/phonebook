@@ -19,7 +19,7 @@ resource "aws_security_group" "phonebook_cluster_bastion_pub_traffic" {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["${local.my_ip}/32"]
+    cidr_blocks = concat(["${local.my_ip}/32"], var.bastion.restrictions.allowed_ips)
   }
 
   egress {
@@ -39,13 +39,6 @@ resource "aws_security_group" "phonebook_cluster_lb_traffic" {
   name        = "${local.prefix}-${local.build.name}-cluster-lb-traffic"
   description = "Allow public HTTP traffic to the K3s application ALB."
   vpc_id      = aws_vpc.phonebook.id
-
-  ingress {
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["${local.my_ip}/32"]
-  }
 
   ingress {
     from_port       = 80
@@ -71,13 +64,6 @@ resource "aws_security_group" "phonebook_cluster_lb_secure_traffic" {
   name        = "${local.prefix}-${local.build.name}-cluster-lb-secure-traffic"
   description = "Allow public HTTPS traffic to the K3s application ALB."
   vpc_id      = aws_vpc.phonebook.id
-
-  ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["${local.my_ip}/32"]
-  }
 
   ingress {
     from_port       = 443

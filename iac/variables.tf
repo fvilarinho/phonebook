@@ -32,6 +32,14 @@ variable "network" {
   }
 }
 
+variable "bastion" {
+  default = {
+    restrictions = {
+      allowed_ips = [ "179.97.191.75/32" ]
+    }
+  }
+}
+
 variable "waf" {
   default = {
     restrictions = {
