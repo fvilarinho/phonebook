@@ -2,7 +2,7 @@
 /.idea/
 /build/
 /etc/.htpasswd
-/etc/keypair.pem
+/etc/id_rsa
 /etc/tls/certs/*
 /etc/tls/private/*
 /iac/.terraform*

@@ -1,26 +1,36 @@
-resource "tls_private_key" "phonebook" {
-  algorithm = "RSA"
-  rsa_bits  = 4096
+provider "acme" {
+  server_url = local.secrets.acme.url
 }
 
-resource "aws_acm_certificate" "phonebook" {
-  domain_name       = "${local.secrets.frontend.host}.${local.secrets.frontend.domain}"
-  validation_method = "DNS"
+resource "acme_registration" "phonebook" {
+  account_key_pem = tls_private_key.phonebook.private_key_pem
+  email_address   = local.secrets.acme.email
+}
 
-  lifecycle {
-    create_before_destroy = true
+resource "acme_certificate" "phonebook" {
+  account_key_pem = acme_registration.phonebook.account_key_pem
+  common_name     = "${local.secrets.app.frontend.host}.${local.secrets.acme.domain}"
+
+  dns_challenge {
+    provider = "cloudflare"
+    config   = {
+      CLOUDFLARE_DNS_API_TOKEN = local.secrets.cloudflare.token
+    }
   }
+
+  depends_on = [ acme_registration.phonebook ]
 }
 
-resource "aws_acm_certificate_validation" "phonebook" {
-  certificate_arn = aws_acm_certificate.phonebook.arn
+resource "local_sensitive_file" "phonebook_certificate" {
+  filename = abspath(pathexpand("../etc/tls/certs/cert.pem"))
+  content  = acme_certificate.phonebook.certificate_pem
 
-  validation_record_fqdns = [
-    for option in aws_acm_certificate.phonebook.domain_validation_options : option.resource_record_name
-  ]
+  depends_on = [ acme_certificate.phonebook ]
+}
 
-  depends_on = [
-    aws_acm_certificate.phonebook,
-    cloudflare_dns_record.phonebook_certificate_validation
-  ]
+resource "local_sensitive_file" "phonebook_certificate_key" {
+  filename = abspath(pathexpand("../etc/tls/private/cert.key"))
+  content  = acme_certificate.phonebook.private_key_pem
+
+  depends_on = [ acme_certificate.phonebook ]
 }

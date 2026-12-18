@@ -10,8 +10,8 @@ services:
     volumes:
       - ./src/main/static:/var/www/static
       - ./etc/nginx.conf:/etc/nginx/templates/default.conf.template
-      - ./etc/tls/certs/fullchain.pem:/etc/tls/certs/fullchain.pem
-      - ./etc/tls/private/privkey.pem:/etc/tls/private/privkey.pem
+      - ./etc/tls/certs/selfsigned_cert.pem:/etc/tls/certs/cert.pem
+      - ./etc/tls/private/selfsigned_cert.key:/etc/tls/private/cert.key
       - ./etc/.htpasswd:/etc/nginx/conf.d/.htpasswd
     hostname: frontend
     ports:
@@ -21,7 +21,8 @@ services:
       - backend
 
   backend:
-    build: .
+    build:
+      dockerfile: ./Dockerfile.backend
     image: ${DOCKER_REGISTRY_URL}/${DOCKER_REGISTRY_ID}/${BUILD_NAME}:${BUILD_VERSION}
     container_name: backend
     restart: unless-stopped
@@ -52,6 +53,28 @@ services:
     hostname: database
     #ports:
     #  - "27017:27017"
+
+  database-backup:
+    build: 
+      dockerfile: ./Dockerfile.database-backup
+    image: ${DOCKER_REGISTRY_URL}/${DOCKER_REGISTRY_ID}/mongodb-backup:1.0.0
+    profiles:
+      - build-only
+
+jobs:
+  database-backup-job:
+    image: ${DOCKER_REGISTRY_URL}/${DOCKER_REGISTRY_ID}/mongodb-backup:1.0.0
+    command: /root/backup.sh
+    environment:
+      - DB_HOST=${DB_HOST:-}
+      - DB_USER=${DB_USER:-}
+      - DB_PASSWORD=${DB_PASSWORD:-}
+      - DB_NAME=${DB_NAME:-}
+    triggers:
+      schedule:
+        - cron: "0 * * * *"
+    depends_on:
+      - database
 
 volumes:
   database-data:

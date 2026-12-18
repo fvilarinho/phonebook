@@ -1,0 +1,9 @@
+FROM alpine:3.19
+
+RUN apk add --no-cache bash mongodb-tools aws-cli zip unzip curl
+
+COPY bin/backup.sh /root
+
+RUN chmod +x /root/*.sh
+
+ENTRYPOINT ["/root/backup.sh"]

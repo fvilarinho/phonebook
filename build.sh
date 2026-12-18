@@ -32,8 +32,8 @@ function generateCertificate() {
   mkdir -p etc/tls/certs \
            etc/tls/private
 
-  CERTIFICATE_FILENAME=etc/tls/certs/fullchain.pem
-  CERTIFICATE_KEY_FILENAME=etc/tls/private/privkey.pem
+  CERTIFICATE_FILENAME=etc/tls/certs/selfsigned_cert.pem
+  CERTIFICATE_KEY_FILENAME=etc/tls/private/selfsigned_cert.key
 
   if [ -z "$CERTIFICATE" ] || [ -z "$CERTIFICATE_KEY" ]; then
     if [ ! -e "$CERTIFICATE_FILENAME" ] || [ ! -e "$CERTIFICATE_KEY_FILENAME" ]; then

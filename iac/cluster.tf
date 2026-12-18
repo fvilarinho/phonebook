@@ -1,6 +1,5 @@
 locals {
   cluster_namespace_manifest_filename = "namespace.yaml"
-  cluster_setup_hash                  = "${aws_instance.phonebook_cluster_bastion.id}-${aws_instance.phonebook_cluster_workernode1.id}=${md5(local.cluster_namespace_manifest_filename)}-${md5(local.database_settings_manifest)}-${md5(local.database_credentials_manifest)}-${md5(local.cluster_backend_settings_manifest)}-${md5(local.cluster_backend_manifest)}-${md5(local.cluster_frontend_settings_manifest)}-${md5(local.cluster_frontend_manifest)}-${md5(local.cluster_namespace_manifest)}-${filemd5(local.banner_filename)}"
 }
 
 locals {
@@ -12,80 +11,130 @@ metadata:
 EOT
 }
 
-resource "random_password" "phonebook_cluster" {
+resource "random_string" "phonebook_cluster_token" {
   length  = 16
   special = false
 }
 
+resource "null_resource" "phonebook_cluster_controlplane" {
+    connection {
+        host        = tolist(linode_instance.phonebook_cluster_nodes[0].ipv4)[0]
+        private_key = tls_private_key.phonebook.private_key_openssh
+    }
+
+    provisioner "remote-exec" {
+        inline = [
+            "curl -sfL https://get.k3s.io | K3S_TOKEN=\"${random_string.phonebook_cluster_token.result}\" sh -"
+        ]
+    }
+
+    depends_on = [
+        tls_private_key.phonebook,
+        linode_instance.phonebook_cluster_nodes,
+        null_resource.phonebook_cluster_nodes_setup,
+        random_string.phonebook_cluster_token
+    ]
+}
+
+resource "null_resource" "phonebook_cluster_workers" {
+    count = 2
+
+    connection {
+        host        = tolist(linode_instance.phonebook_cluster_nodes[count.index + 1].ipv4)[0]
+        private_key = tls_private_key.phonebook.private_key_openssh
+    }
+
+    provisioner "remote-exec" {
+        inline = [
+            "curl -sfL https://get.k3s.io | K3S_URL=https://${tolist(linode_instance.phonebook_cluster_nodes[0].ipv4)[0]}:6443 K3S_TOKEN=\"${random_string.phonebook_cluster_token.result}\" sh -"
+        ]
+    }
+
+    depends_on = [
+        tls_private_key.phonebook,
+        linode_instance.phonebook_cluster_nodes,
+        null_resource.phonebook_cluster_nodes_setup,
+        null_resource.phonebook_cluster_controlplane,
+        random_string.phonebook_cluster_token
+    ]
+}
+
 resource "null_resource" "phonebook_cluster_setup" {
   triggers = {
-    hash = local.cluster_setup_hash
+    hash = timestamp()
   }
 
   connection {
-    host        = aws_eip.phonebook_cluster_bastion.public_ip
-    user        = var.compute.user
-    private_key = tls_private_key.phonebook.private_key_pem
-  }
-
-  provisioner "file" {
-    source      = local.banner_filename
-    destination = "${var.compute.home_dir}/${basename(local.banner_filename)}"
+    host        = tolist(linode_instance.phonebook_cluster_nodes[0].ipv4)[0]
+    private_key = tls_private_key.phonebook.private_key_openssh
   }
 
   provisioner "file" {
     content     = local.cluster_namespace_manifest
-    destination = "${var.compute.home_dir}/${local.cluster_namespace_manifest_filename}"
+    destination = "/tmp/${local.cluster_namespace_manifest_filename}"
   }
 
   provisioner "file" {
-    content     = local.database_settings_manifest
-    destination = "${var.compute.home_dir}/${local.database_settings_manifest_filename}"
+    content     = local.cluster_database_settings_manifest
+    destination = "/tmp/${local.cluster_database_settings_manifest_filename}"
   }
 
   provisioner "file" {
-    content     = local.database_credentials_manifest
-    destination = "${var.compute.home_dir}/${local.database_credentials_manifest_filename}"
+    content     = local.cluster_database_credentials_manifest
+    destination = "/tmp/${local.cluster_database_credentials_manifest_filename}"
+  }
+
+  provisioner "file" {
+    content     = local.cluster_database_manifest
+    destination = "/tmp/${local.cluster_database_manifest_filename}"
   }
 
   provisioner "file" {
     content     = local.cluster_backend_settings_manifest
-    destination = "${var.compute.home_dir}/${local.cluster_backend_settings_manifest_filename}"
+    destination = "/tmp/${local.cluster_backend_settings_manifest_filename}"
   }
 
   provisioner "file" {
     content     = local.cluster_backend_manifest
-    destination = "${var.compute.home_dir}/${local.cluster_backend_manifest_filename}"
+    destination = "/tmp/${local.cluster_backend_manifest_filename}"
+  }
+
+  provisioner "file" {
+    content     = local.cluster_frontend_assets_manifest
+    destination = "/tmp/${local.cluster_frontend_assets_manifest_filename}"
   }
 
   provisioner "file" {
     content     = local.cluster_frontend_settings_manifest
-    destination = "${var.compute.home_dir}/${local.cluster_frontend_settings_manifest_filename}"
+    destination = "/tmp/${local.cluster_frontend_settings_manifest_filename}"
   }
 
   provisioner "file" {
     content     = local.cluster_frontend_manifest
-    destination = "${var.compute.home_dir}/${local.cluster_frontend_manifest_filename}"
+    destination = "/tmp/${local.cluster_frontend_manifest_filename}"
   }
 
   provisioner "remote-exec" {
     inline = [
-      "cd ${var.compute.home_dir}",
-      "cat ${basename(local.banner_filename)}",
+      "cd /tmp",
       "kubectl apply -f ${local.cluster_namespace_manifest_filename}",
-      "kubectl apply -f ${local.database_settings_manifest_filename}",
-      "kubectl apply -f ${local.database_credentials_manifest_filename}",
+      "kubectl apply -f ${local.cluster_database_settings_manifest_filename}",
+      "kubectl apply -f ${local.cluster_database_credentials_manifest_filename}",
+      "kubectl apply -f ${local.cluster_database_manifest_filename}",
       "kubectl apply -f ${local.cluster_backend_settings_manifest_filename}",
       "kubectl apply -f ${local.cluster_backend_manifest_filename}",
-      "kubectl apply -f ${local.cluster_frontend_settings_manifest_filename}",
+      "kubectl apply --server-side -f ${local.cluster_frontend_assets_manifest_filename}",
+      "kubectl apply --server-side -f ${local.cluster_frontend_settings_manifest_filename}",
       "kubectl apply -f ${local.cluster_frontend_manifest_filename}",
+      "rm -rf /tmp/*.yaml"
     ]
   }
 
   depends_on = [
-    aws_eip.phonebook_cluster_bastion,
-    tls_private_key.phonebook,
-    null_resource.phonebook_cluster_bastion_setup,
-    null_resource.phonebook_database_setup
+    linode_instance.phonebook_cluster_nodes,
+    null_resource.phonebook_cluster_nodes_setup,
+    null_resource.phonebook_cluster_controlplane,
+    null_resource.phonebook_cluster_workers,
+    tls_private_key.phonebook  
   ]
 }

@@ -1,31 +1,52 @@
 locals {
   frontend_settings_filename        = abspath(pathexpand("../etc/nginx.conf"))
   frontend_credentials_filename     = abspath(pathexpand("../etc/.htpasswd"))
-  frontend_certificate_filename     = abspath(pathexpand("../etc/tls/certs/fullchain.pem"))
-  frontend_certificate_key_filename = abspath(pathexpand("../etc/tls/private/privkey.pem"))
+  frontend_certificate_filename     = abspath(pathexpand("../etc/tls/certs/cert.pem"))
+  frontend_certificate_key_filename = abspath(pathexpand("../etc/tls/private/cert.key"))
 }
 
 locals {
+  cluster_frontend_assets_manifest_filename   = "frontend-assets.yaml"
   cluster_frontend_settings_manifest_filename = "frontend-settings.yaml"
   cluster_frontend_manifest_filename          = "frontend.yaml"
 }
 
 locals {
+  cluster_frontend_assets_manifest = <<-EOT
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-assets
+  namespace: ${local.build.name}
+  
+binaryData:
+  logo.png: |
+      ${indent(6, filebase64(abspath(pathexpand("../src/main/static/images/logo.png"))))}
+  bootstrap.min.css: |
+      ${indent(6, filebase64(abspath(pathexpand("../src/main/static/css/bootstrap.min.css"))))}
+  bootstrap.bundle.min.js: |
+      ${indent(6, filebase64(abspath(pathexpand("../src/main/static/js/bootstrap.bundle.min.js"))))}
+  jquery.inputmask.min.js: |
+      ${indent(6, filebase64(abspath(pathexpand("../src/main/static/js/jquery.inputmask.min.js"))))}
+  jquery.min.js: |
+      ${indent(6, filebase64(abspath(pathexpand("../src/main/static/js/jquery.min.js"))))}
+EOT
+
   cluster_frontend_settings_manifest = <<-EOT
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: frontend-settings
   namespace: ${local.build.name}
-data:
+binaryData:
   default.conf.template: |
-      ${indent(6, chomp(file(local.frontend_settings_filename)))}
+      ${indent(6, filebase64(local.frontend_settings_filename))}
   .htpasswd: |
-      ${indent(6, chomp(file(local.frontend_credentials_filename)))}
-  fullchain.pem: |
-      ${indent(6, chomp(file(local.frontend_certificate_filename)))}
-  privkey.pem: |
-      ${indent(6, chomp(file(local.frontend_certificate_key_filename)))}
+      ${indent(6, filebase64(local.frontend_credentials_filename))}
+  cert.pem: |
+      ${indent(6, filebase64(local.frontend_certificate_filename))}
+  cert.key: |
+      ${indent(6, filebase64(local.frontend_certificate_key_filename))}
 EOT
 
   cluster_frontend_manifest = <<-EOT
@@ -49,12 +70,27 @@ spec:
           image: nginx:1.29.3
           env:
             - name: FRONTEND_HOST
-              value: ${local.secrets.frontend.host}
+              value: ${local.secrets.app.frontend.host}
             - name: FRONTEND_DOMAIN
-              value: ${local.secrets.frontend.domain}
+              value: ${local.secrets.acme.domain}
             - name: BACKEND_HOST
-              value: backend.${local.build.name}.svc.cluster.local
+              value: ${local.secrets.app.backend.host}.${local.build.name}.svc.cluster.local
           volumeMounts:
+            - name: frontend-assets
+              mountPath: /var/www/static/images/logo.png
+              subPath: logo.png
+            - name: frontend-assets
+              mountPath: /var/www/static/css/bootstrap.min.css
+              subPath: bootstrap.min.css
+            - name: frontend-assets
+              mountPath: /var/www/static/js/bootstrap.bundle.min.js
+              subPath: bootstrap.bundle.min.js
+            - name: frontend-assets
+              mountPath: /var/www/static/js/jquery.inputmask.min.js
+              subPath: jquery.inputmask.min.js
+            - name: frontend-assets
+              mountPath: /var/www/static/js/jquery.min.js
+              subPath: jquery.min.js
             - name: frontend-settings
               mountPath: /etc/nginx/templates/default.conf.template
               subPath: default.conf.template
@@ -62,11 +98,11 @@ spec:
               mountPath: /etc/nginx/conf.d/.htpasswd
               subPath: .htpasswd
             - name: frontend-settings
-              mountPath: /etc/tls/certs/fullchain.pem
-              subPath: fullchain.pem
+              mountPath: /etc/tls/certs/cert.pem
+              subPath: cert.pem
             - name: frontend-settings
-              mountPath: /etc/tls/private/privkey.pem
-              subPath: privkey.pem
+              mountPath: /etc/tls/private/cert.key
+              subPath: cert.key
           ports:
             - name: http
               containerPort: 80
@@ -75,6 +111,9 @@ spec:
               containerPort: 443
               protocol: TCP
       volumes:
+        - name: frontend-assets
+          configMap:
+            name: frontend-assets
         - name: frontend-settings
           configMap:
             name: frontend-settings
@@ -106,7 +145,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: ${local.secrets.frontend.host}.${local.secrets.frontend.domain}
+    - host: ${local.secrets.app.frontend.host}.${local.secrets.acme.domain}
       http:
         paths:
           - path: /

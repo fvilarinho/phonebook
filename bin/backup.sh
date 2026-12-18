@@ -1,32 +1,38 @@
 #!/usr/bin/env bash
 
-DOCKER_CMD=$(which docker)
+MONGODUMP_CMD=$(which mongodump)
 AWS_CLI_CMD=$(which aws)
+ZIP_CMD=$(which zip)
 
-if [ -z "$DOCKER_CMD" ]; then
-  echo "docker is not installed! Please install it first to continue!"
-
-  exit 1
-fi
-
-if [ -z "$AWS_CLI_CMD" ]; then
-  echo "aws cli is not installed! Please install it first to continue!"
+if [ -z "$MONGODUMP_CMD" ]; then
+  echo "mongodump is not installed! Please install it first to continue!"
 
   exit 1
 fi
 
-if [ -f .env ]; then
-  source .env
+if [ -z "STORAGE_BUCKET" ] || [ -z "STORAGE_ENDPOINT_URL" ]; then
+  if [ -z "$AWS_CLI_CMD" ]; then
+    echo "aws cli is not installed! Please install it first to continue!"
+
+    exit 1
+  fi
 fi
 
-sudo $DOCKER_CMD exec database mongodump --username $DB_USER --password $DB_PASSWORD --authenticationDatabase admin --db phonebook || exit 1
-sudo $DOCKER_CMD cp database:/dump . || exit 1
-sudo chown -R ubuntu:ubuntu dump || exit 1
+if [ -z "$ZIP_CMD" ]; then
+  echo "zip is not installed! Please install it first to continue!"
+
+  exit 1
+fi
+
+$MONGODUMP_CMD --host "$DB_HOST" --username "$DB_USER" --password "$DB_PASSWORD" --authenticationDatabase admin --db "$DB_NAME" || exit 1
 
 BACKUP_FILE="backup-$(date +%Y-%m-%d_%H%M%S).zip"
 
-zip -r $BACKUP_FILE dump || exit 1
-$AWS_CLI_CMD s3 cp $BACKUP_FILE s3://$BACKUP_BUCKET/$BACKUP_FILE || exit 1
+$ZIP_CMD -r $BACKUP_FILE dump || exit 1
 
-rm -rf dump
-rm -f $BACKUP_FILE
+if [ -n "STORAGE_BUCKET" ] && [ -n "STORAGE_ENDPOINT_URL" ]; then
+  $AWS_CLI_CMD s3 cp "$BACKUP_FILE" "s3://$STORAGE_BUCKET/$BACKUP_FILE" --endpoint-url="https://$STORAGE_ENDPOINT_URL" || exit 1
+
+  rm -rf dump
+  rm -f $BACKUP_FILE
+fi

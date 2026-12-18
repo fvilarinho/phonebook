@@ -20,10 +20,7 @@ function prepareToExecute() {
 function deploy() {
     $TERRAFORM_CMD init -migrate-state \
                         -upgrade \
-                        -force-copy \
-                        -backend-config="bucket=$TERRAFORM_STATE_BUCKET" \
-                        -backend-config="key=$TERRAFORM_STATE_KEY" \
-                        -backend-config="region=$AWS_REGION" || exit 1
+                        -force-copy || exit 1
 
     $TERRAFORM_CMD plan -out=./phonebook.tfplan || exit 1
     $TERRAFORM_CMD apply ./phonebook.tfplan
