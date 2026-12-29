@@ -5,6 +5,7 @@
 /etc/id_rsa
 /etc/tls/certs/*
 /etc/tls/private/*
+/etc/*.yaml
 /iac/.terraform*
 /iac/terraform*
 /iac/*tfplan

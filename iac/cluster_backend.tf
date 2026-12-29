@@ -3,23 +3,27 @@ locals {
 }
 
 locals {
-  cluster_backend_settings_manifest_filename = "backend-settings.yaml"
-  cluster_backend_manifest_filename          = "backend.yaml"
+  backend_settings_manifest_filename = abspath(pathexpand("../etc/backend-settings.yaml"))
+  backend_manifest_filename          = abspath(pathexpand("../etc/backend.yaml"))
 }
 
-locals {
-  cluster_backend_settings_manifest = <<-EOT
+resource "local_file" "phonebook_backend_settings_manifest" {
+  filename = local.backend_settings_manifest_filename
+  content  = <<-EOT
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: backend-settings
   namespace: ${local.build.name}
-data:
+binaryData:
   logback.xml: |
-      ${indent(6, chomp(file(local.backend_observability_settings_filename)))}
+      ${indent(6, filebase64(local.backend_observability_settings_filename))}
 EOT
+}
 
-  cluster_backend_manifest = <<-EOT
+resource "local_file" "phonebook_backend_manifest" {
+  filename = local.backend_manifest_filename
+  content  = <<-EOT
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -107,4 +111,10 @@ spec:
       targetPort: 8080
       protocol: TCP
 EOT
+
+  depends_on = [
+    local_file.phonebook_backend_settings_manifest,
+    local_file.phonebook_database_settings_manifest,
+    local_sensitive_file.phonebook_database_credentials_manifest
+  ]
 }

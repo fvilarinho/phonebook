@@ -7,7 +7,7 @@ resource "acme_registration" "phonebook" {
   email_address   = local.secrets.acme.email
 }
 
-resource "acme_certificate" "phonebook" {
+resource "acme_certificate" "phonebook_frontend" {
   account_key_pem = acme_registration.phonebook.account_key_pem
   common_name     = "${local.secrets.app.frontend.host}.${local.secrets.acme.domain}"
 
@@ -21,16 +21,16 @@ resource "acme_certificate" "phonebook" {
   depends_on = [ acme_registration.phonebook ]
 }
 
-resource "local_sensitive_file" "phonebook_certificate" {
+resource "local_sensitive_file" "phonebook_frontend_certificate" {
   filename = local.frontend_certificate_filename
-  content  = acme_certificate.phonebook.certificate_pem
+  content  = acme_certificate.phonebook_frontend.certificate_pem
 
-  depends_on = [ acme_certificate.phonebook ]
+  depends_on = [ acme_certificate.phonebook_frontend ]
 }
 
-resource "local_sensitive_file" "phonebook_certificate_key" {
+resource "local_sensitive_file" "phonebook_frontend_certificate_key" {
   filename = local.frontend_certificate_key_filename
-  content  = acme_certificate.phonebook.private_key_pem
+  content  = acme_certificate.phonebook_frontend.private_key_pem
 
-  depends_on = [ acme_certificate.phonebook ]
+  depends_on = [ acme_certificate.phonebook_frontend ]
 }

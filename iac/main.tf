@@ -41,3 +41,7 @@ locals {
 provider "linode" {
   token = local.secrets.linode.token
 }
+
+provider "cloudflare" {
+  api_token = local.secrets.cloudflare.token
+}

@@ -1,9 +1,10 @@
 locals {
-  cluster_namespace_manifest_filename = "namespace.yaml"
+  namespace_manifest_filename = abspath(pathexpand("../etc/namespace.yaml"))
 }
 
-locals {
-  cluster_namespace_manifest = <<-EOT
+resource "local_file" "phonebook_namespace_manifest" {
+  filename = local.namespace_manifest_filename
+  content  = <<-EOT
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -70,74 +71,80 @@ resource "null_resource" "phonebook_cluster_setup" {
   }
 
   provisioner "file" {
-    content     = local.cluster_namespace_manifest
-    destination = "/tmp/${local.cluster_namespace_manifest_filename}"
+    source      = local.namespace_manifest_filename
+    destination = "/tmp/${basename(local.namespace_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_database_settings_manifest
-    destination = "/tmp/${local.cluster_database_settings_manifest_filename}"
+    source      = local.database_settings_manifest_filename
+    destination = "/tmp/${basename(local.database_settings_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_database_credentials_manifest
-    destination = "/tmp/${local.cluster_database_credentials_manifest_filename}"
+    source      = local.database_credentials_manifest_filename
+    destination = "/tmp/${basename(local.database_credentials_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_database_manifest
-    destination = "/tmp/${local.cluster_database_manifest_filename}"
+    source      = local.database_manifest_filename
+    destination = "/tmp/${basename(local.database_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_backend_settings_manifest
-    destination = "/tmp/${local.cluster_backend_settings_manifest_filename}"
+    source      = local.backend_settings_manifest_filename
+    destination = "/tmp/${basename(local.backend_settings_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_backend_manifest
-    destination = "/tmp/${local.cluster_backend_manifest_filename}"
+    source      = local.backend_manifest_filename
+    destination = "/tmp/${basename(local.backend_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_frontend_assets_manifest
-    destination = "/tmp/${local.cluster_frontend_assets_manifest_filename}"
+    source      = local.frontend_assets_manifest_filename
+    destination = "/tmp/${basename(local.frontend_assets_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_frontend_settings_manifest
-    destination = "/tmp/${local.cluster_frontend_settings_manifest_filename}"
+    source      = local.frontend_settings_manifest_filename
+    destination = "/tmp/${basename(local.frontend_settings_manifest_filename)}"
   }
 
   provisioner "file" {
-    content     = local.cluster_frontend_manifest
-    destination = "/tmp/${local.cluster_frontend_manifest_filename}"
+    source      = local.frontend_manifest_filename
+    destination = "/tmp/${basename(local.frontend_manifest_filename)}"
   }
 
   provisioner "remote-exec" {
     inline = [
       "cd /tmp",
-      "kubectl apply -f ${local.cluster_namespace_manifest_filename}",
-      "kubectl apply -f ${local.cluster_database_settings_manifest_filename}",
-      "kubectl apply -f ${local.cluster_database_credentials_manifest_filename}",
-      "kubectl apply -f ${local.cluster_database_manifest_filename}",
-      "kubectl apply -f ${local.cluster_backend_settings_manifest_filename}",
-      "kubectl apply -f ${local.cluster_backend_manifest_filename}",
-      "kubectl apply --server-side -f ${local.cluster_frontend_assets_manifest_filename}",
-      "kubectl apply --server-side -f ${local.cluster_frontend_settings_manifest_filename}",
-      "kubectl apply -f ${local.cluster_frontend_manifest_filename}",
+      "kubectl apply -f ${basename(local.namespace_manifest_filename)}",
+      "kubectl apply -f ${basename(local.database_settings_manifest_filename)}",
+      "kubectl apply -f ${basename(local.database_credentials_manifest_filename)}",
+      "kubectl apply -f ${basename(local.database_manifest_filename)}",
+      "kubectl apply -f ${basename(local.backend_settings_manifest_filename)}",
+      "kubectl apply -f ${basename(local.backend_manifest_filename)}",
+      "kubectl apply --server-side -f ${basename(local.frontend_assets_manifest_filename)}",
+      "kubectl apply --server-side -f ${basename(local.frontend_settings_manifest_filename)}",
+      "kubectl apply -f ${basename(local.frontend_manifest_filename)}",
       "rm -rf /tmp/*.yaml"
     ]
   }
 
   depends_on = [
+    tls_private_key.phonebook,
     linode_instance.phonebook_cluster_nodes,
     null_resource.phonebook_cluster_nodes_setup,
     null_resource.phonebook_cluster_controlplane,
     null_resource.phonebook_cluster_workers,
-    tls_private_key.phonebook,
-    local_sensitive_file.phonebook_credentials,
-    local_sensitive_file.phonebook_certificate,
-    local_sensitive_file.phonebook_certificate_key
+    local_file.phonebook_namespace_manifest,
+    local_file.phonebook_frontend_assets_manifest,
+    local_sensitive_file.phonebook_frontend_settings_manifest,
+    local_file.phonebook_frontend_manifest,
+    local_file.phonebook_backend_settings_manifest,
+    local_file.phonebook_backend_manifest,
+    local_file.phonebook_database_settings_manifest,
+    local_sensitive_file.phonebook_database_credentials_manifest,
+    local_file.phonebook_database_manifest
   ]
 }

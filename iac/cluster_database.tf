@@ -1,11 +1,12 @@
 locals {
-  cluster_database_settings_manifest_filename    = "database-settings.yaml"
-  cluster_database_credentials_manifest_filename = "database-credentials.yaml"
-  cluster_database_manifest_filename             = "database.yaml"
+  database_settings_manifest_filename    = abspath(pathexpand("../etc/database-settings.yaml"))
+  database_credentials_manifest_filename = abspath(pathexpand("../etc/database-credentials.yaml"))
+  database_manifest_filename             = abspath(pathexpand("../etc/database.yaml"))
 }
 
-locals {
-  cluster_database_settings_manifest = <<-EOT
+resource "local_file" "phonebook_database_settings_manifest" {
+  filename = local.database_settings_manifest_filename
+  content  = <<-EOT
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -15,8 +16,11 @@ data:
   DB_HOST: ${local.secrets.app.database.host}.${local.build.name}.svc.cluster.local
   DB_NAME: ${local.secrets.app.database.name}
 EOT
+}
 
-  cluster_database_credentials_manifest = <<-EOT
+resource "local_sensitive_file" "phonebook_database_credentials_manifest" {
+  filename = local.database_credentials_manifest_filename
+  content  = <<EOT
 apiVersion: v1
 kind: Secret
 metadata:
@@ -27,8 +31,11 @@ stringData:
   DB_USER: ${local.secrets.app.database.user}
   DB_PASSWORD: ${local.secrets.app.database.password}
 EOT
+}
 
-  cluster_database_manifest = <<-EOT
+resource "local_file" "phonebook_database_manifest" {
+  filename = local.database_manifest_filename
+  content  = <<-EOT
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -131,7 +138,9 @@ EOT
 
   depends_on = [
     linode_object_storage_bucket.phonebook,
-    linode_object_storage_key.phonebook
+    linode_object_storage_key.phonebook,
+    local_file.phonebook_database_settings_manifest,
+    local_sensitive_file.phonebook_database_credentials_manifest
   ]
 }
 

@@ -5,7 +5,7 @@ on:
     branches: [ "*" ]
     paths-ignore:
       - ".gitignore"
-      - ".github/release.yml"
+      - ".github/release.yaml"
       - "*.md"
       - "*.template"
       - "deploy.sh"

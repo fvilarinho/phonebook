@@ -6,13 +6,14 @@ locals {
 }
 
 locals {
-  cluster_frontend_assets_manifest_filename   = "frontend-assets.yaml"
-  cluster_frontend_settings_manifest_filename = "frontend-settings.yaml"
-  cluster_frontend_manifest_filename          = "frontend.yaml"
+  frontend_assets_manifest_filename   = abspath(pathexpand("../etc/frontend-assets.yaml"))
+  frontend_settings_manifest_filename = abspath(pathexpand("../etc/frontend-settings.yaml"))
+  frontend_manifest_filename          = abspath(pathexpand("../etc/frontend.yaml"))
 }
 
-locals {
-  cluster_frontend_assets_manifest = <<-EOT
+resource "local_file" "phonebook_frontend_assets_manifest" {
+  filename = local.frontend_assets_manifest_filename
+  content  = <<EOT
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -31,8 +32,11 @@ binaryData:
   jquery.min.js: |
       ${indent(6, filebase64(abspath(pathexpand("../src/main/static/js/jquery.min.js"))))}
 EOT
+}
 
-  cluster_frontend_settings_manifest = <<-EOT
+resource "local_sensitive_file" "phonebook_frontend_settings_manifest" {
+  filename = local.frontend_settings_manifest_filename
+  content  = <<-EOT
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -42,14 +46,23 @@ binaryData:
   default.conf.template: |
       ${indent(6, filebase64(local.frontend_settings_filename))}
   .htpasswd: |
-      ${indent(6, filebase64(local.frontend_credentials_filename))}
+      ${indent(6, base64encode(local_sensitive_file.phonebook_frontend_credentials.content))}
   cert.pem: |
-      ${indent(6, filebase64(local.frontend_certificate_filename))}
+      ${indent(6, base64encode(local_sensitive_file.phonebook_frontend_certificate.content))}
   cert.key: |
-      ${indent(6, filebase64(local.frontend_certificate_key_filename))}
+      ${indent(6, base64encode(local_sensitive_file.phonebook_frontend_certificate_key.content))}
 EOT
 
-  cluster_frontend_manifest = <<-EOT
+  depends_on = [
+    local_sensitive_file.phonebook_frontend_credentials,
+    local_sensitive_file.phonebook_frontend_certificate,
+    local_sensitive_file.phonebook_frontend_certificate_key,
+  ]
+}
+
+resource "local_file" "phonebook_frontend_manifest" {
+  filename = local.frontend_manifest_filename
+  content  = <<-EOT
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -158,8 +171,7 @@ spec:
 EOT
 
   depends_on = [
-    local_sensitive_file.phonebook_credentials,
-    local_sensitive_file.phonebook_certificate,
-    local_sensitive_file.phonebook_certificate_key
+    local_file.phonebook_frontend_assets_manifest,
+    local_sensitive_file.phonebook_frontend_settings_manifest
   ]
 }

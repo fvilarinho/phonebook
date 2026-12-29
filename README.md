@@ -42,7 +42,7 @@ To run in the Cloud:
 - Execute `./deploy.sh` to start the provisioning of the resources. After it completes, open the URL: [http|https]://[frontend-host.frontend-domain] in
 the browser. Execute `./destroy.sh` to deprovision the resources.
 
-Checkout `.github/workflows/*.yml` to see the steps above defined in the pipelines.
+Checkout `.github/workflows/*.yaml` to see the steps above defined in the pipelines.
 
 ### Settings
 
@@ -54,7 +54,7 @@ Checkout `.github/workflows/*.yml` to see the steps above defined in the pipelin
 - **Backend**: It contains the backend with all business logic of the application. It runs [`Spring Boot 4.1.x or later`](https://spring.io/projects/spring-boot)
 - **Database**: It contains the database to store the application data. It runs [`MongoDB 7.x or later`](https://www.mongodb.com/)
 
-All components are containerized. (Please check the files `docker-compose.yml`, `Dockerfile.*` and `iac/*.tf` for more 
+All components are containerized. (Please check the files `docker-compose.yaml`, `Dockerfile.*` and `iac/*.tf` for more 
 details).
 
 ### Important notes
