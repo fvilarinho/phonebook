@@ -36,7 +36,7 @@ jobs:
           distribution: 'corretto'
 
       - name: Set up Snyk
-        run: npm install --ignore-scripts -g snyk@1.1307.0
+        run: npm install --ignore-scripts -g snyk@1.1309.1
 
       - name: Compile & Build
         run: ./build.sh

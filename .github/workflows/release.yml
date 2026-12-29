@@ -23,13 +23,8 @@ jobs:
           java-version: '17'
           distribution: 'corretto'
 
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: '1.16.2'
-
       - name: Set up Snyk
-        run: npm install --ignore-scripts -g snyk@1.1307.0
+        run: npm install --ignore-scripts -g snyk@1.1309.1
 
       - name: Compile & Build
         run: ./build.sh
@@ -51,9 +46,6 @@ jobs:
 
       - name: Publish
         run: ./publish.sh
-
-      - name: Deploy
-        run: ./deploy.sh
 
       - name: Notify
         if: always()
