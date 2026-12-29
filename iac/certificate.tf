@@ -22,14 +22,14 @@ resource "acme_certificate" "phonebook" {
 }
 
 resource "local_sensitive_file" "phonebook_certificate" {
-  filename = abspath(pathexpand("../etc/tls/certs/cert.pem"))
+  filename = local.frontend_certificate_filename
   content  = acme_certificate.phonebook.certificate_pem
 
   depends_on = [ acme_certificate.phonebook ]
 }
 
 resource "local_sensitive_file" "phonebook_certificate_key" {
-  filename = abspath(pathexpand("../etc/tls/private/cert.key"))
+  filename = local.frontend_certificate_key_filename
   content  = acme_certificate.phonebook.private_key_pem
 
   depends_on = [ acme_certificate.phonebook ]

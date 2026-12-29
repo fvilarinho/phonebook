@@ -74,43 +74,18 @@ function loadSecretsAttributes() {
     export DOCKER_REGISTRY_ID=$(getAttribute "docker.registry.id" "$SECRETS_FILENAME")
     export DOCKER_REGISTRY_PASSWORD=$(getAttribute "docker.registry.password" "$SECRETS_FILENAME")
 
-    export TERRAFORM_STATE_BUCKET=$(getAttribute "terraform.state.bucket" "$SECRETS_FILENAME")
-    export TERRAFORM_STATE_KEY=$(getAttribute "terraform.state.key" "$SECRETS_FILENAME")
+    export FRONTEND_HOST=$(getAttribute "app.frontend.host" "$SECRETS_FILENAME")
+    export FRONTEND_DOMAIN=$(getAttribute "app.frontend.domain" "$SECRETS_FILENAME")
+    export FRONTEND_USER=$(getAttribute "app.frontend.user" "$SECRETS_FILENAME")
+    export FRONTEND_PASSWORD=$(getAttribute "app.frontend.password" "$SECRETS_FILENAME")
 
-    export AWS_REGION=$(getAttribute "aws.region" "$SECRETS_FILENAME")
+    export BACKEND_HOST=$(getAttribute "app.backend.host" "$SECRETS_FILENAME")
+    export DEBUG_ENABLED=$(getAttribute "app.backend.debug.enabled" "$SECRETS_FILENAME")
 
-    local buffer=$(getAttribute "aws.profile" "$SECRETS_FILENAME")
-
-    if [ -n "$buffer" ]; then
-      export AWS_PROFILE=$buffer
-    fi
-
-    buffer=$(getAttribute "aws.access_key" "$SECRETS_FILENAME")
-
-    if [ -n "$buffer" ]; then
-      export AWS_ACCESS_KEY_ID=$buffer
-    fi
-
-    buffer=$(getAttribute "aws.secret_key" "$SECRETS_FILENAME")
-
-    if [ -n "$buffer" ]; then
-      export AWS_SECRET_ACCESS_KEY=$buffer
-    fi
-
-    export CLOUDFLARE_API_TOKEN=$(getAttribute "cloudflare.token" "$SECRETS_FILENAME")
-
-    export FRONTEND_HOST=$(getAttribute "frontend.host" "$SECRETS_FILENAME")
-    export FRONTEND_DOMAIN=$(getAttribute "frontend.domain" "$SECRETS_FILENAME")
-    export FRONTEND_USER=$(getAttribute "frontend.user" "$SECRETS_FILENAME")
-    export FRONTEND_PASSWORD=$(getAttribute "frontend.password" "$SECRETS_FILENAME")
-
-    export BACKEND_HOST=$(getAttribute "backend.host" "$SECRETS_FILENAME")
-    export DEBUG_ENABLED=$(getAttribute "backend.debug.enabled" "$SECRETS_FILENAME")
-
-    export DB_HOST=$(getAttribute "database.host" "$SECRETS_FILENAME")
-    export DB_NAME=$(getAttribute "database.name" "$SECRETS_FILENAME")
-    export DB_USER=$(getAttribute "database.user" "$SECRETS_FILENAME")
-    export DB_PASSWORD=$(getAttribute "database.password" "$SECRETS_FILENAME")
+    export DB_HOST=$(getAttribute "app.database.host" "$SECRETS_FILENAME")
+    export DB_NAME=$(getAttribute "app.database.name" "$SECRETS_FILENAME")
+    export DB_USER=$(getAttribute "app.database.user" "$SECRETS_FILENAME")
+    export DB_PASSWORD=$(getAttribute "app.database.password" "$SECRETS_FILENAME")
   fi
 }
 

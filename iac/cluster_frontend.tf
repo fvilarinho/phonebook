@@ -156,4 +156,10 @@ spec:
                 port:
                   name: http
 EOT
+
+  depends_on = [
+    local_sensitive_file.phonebook_credentials,
+    local_sensitive_file.phonebook_certificate,
+    local_sensitive_file.phonebook_certificate_key
+  ]
 }

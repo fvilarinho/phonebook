@@ -128,6 +128,11 @@ spec:
                   name: database-credentials
                   key: DB_PASSWORD
 EOT
+
+  depends_on = [
+    linode_object_storage_bucket.phonebook,
+    linode_object_storage_key.phonebook
+  ]
 }
 
 

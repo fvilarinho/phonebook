@@ -20,6 +20,14 @@ function prepareToExecute() {
 function stop() {
   $DOCKER_CMD compose down --remove-orphans || exit 1
   $DOCKER_CMD volume prune --all --force
+
+  CREDENTIALS_FILENAME=etc/.htpasswd
+  CERTIFICATE_FILENAME=etc/tls/certs/selfsigned_cert.pem
+  CERTIFICATE_KEY_FILENAME=etc/tls/private/selfsigned_cert.key
+
+  rm -f $CREDENTIALS_FILENAME
+  rm -f $CERTIFICATE_FILENAME
+  rm -f $CERTIFICATE_KEY_FILENAME
 }
 
 # Main function.

@@ -16,48 +16,8 @@ function prepareToExecute() {
   showBanner
 }
 
-# Creates the credentials of the UI.
-function generateCredentials() {
-  CREDENTIALS_FILENAME=etc/.htpasswd
-
-  if [ ! -e "$CREDENTIALS_FILENAME" ]; then
-    echo "Generating frontend credentials..."
-
-    $HTPASSWD_CMD -cbB etc/.htpasswd "$FRONTEND_USER" "$FRONTEND_PASSWORD" || exit 1
-  fi
-}
-
-# Creates the TLS certificate for the UI.
-function generateCertificate() {
-  mkdir -p etc/tls/certs \
-           etc/tls/private
-
-  CERTIFICATE_FILENAME=etc/tls/certs/selfsigned_cert.pem
-  CERTIFICATE_KEY_FILENAME=etc/tls/private/selfsigned_cert.key
-
-  if [ -z "$CERTIFICATE" ] || [ -z "$CERTIFICATE_KEY" ]; then
-    if [ ! -e "$CERTIFICATE_FILENAME" ] || [ ! -e "$CERTIFICATE_KEY_FILENAME" ]; then
-      echo "Generating frontend TLS certificate..."
-
-      $OPENSSL_CMD req -x509 \
-                   -newkey rsa:4096 \
-                   -keyout $CERTIFICATE_KEY_FILENAME \
-                   -out $CERTIFICATE_FILENAME \
-                   -days 365 \
-                   -nodes \
-                   -subj "/CN=$BUILD_NAME.$FRONTEND_DOMAIN" || exit 1
-    fi
-  else
-    echo "$CERTIFICATE" > "$CERTIFICATE_FILENAME" || exit 1
-    echo "$CERTIFICATE_KEY" > "$CERTIFICATE_KEY_FILENAME" || exit 1
-  fi
-}
-
 # Starts the build process.
 function build() {
-  generateCredentials
-  generateCertificate
-
   ./gradlew build -x test
 }
 

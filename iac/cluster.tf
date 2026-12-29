@@ -135,6 +135,9 @@ resource "null_resource" "phonebook_cluster_setup" {
     null_resource.phonebook_cluster_nodes_setup,
     null_resource.phonebook_cluster_controlplane,
     null_resource.phonebook_cluster_workers,
-    tls_private_key.phonebook  
+    tls_private_key.phonebook,
+    local_sensitive_file.phonebook_credentials,
+    local_sensitive_file.phonebook_certificate,
+    local_sensitive_file.phonebook_certificate_key
   ]
 }

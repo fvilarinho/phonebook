@@ -61,20 +61,5 @@ services:
     profiles:
       - build-only
 
-jobs:
-  database-backup-job:
-    image: ${DOCKER_REGISTRY_URL}/${DOCKER_REGISTRY_ID}/mongodb-backup:1.0.0
-    command: /root/backup.sh
-    environment:
-      - DB_HOST=${DB_HOST:-}
-      - DB_USER=${DB_USER:-}
-      - DB_PASSWORD=${DB_PASSWORD:-}
-      - DB_NAME=${DB_NAME:-}
-    triggers:
-      schedule:
-        - cron: "0 * * * *"
-    depends_on:
-      - database
-
 volumes:
   database-data:
