@@ -1,7 +1,14 @@
-FROM alpine:3.19
+# Base image definition.
+FROM alpine:3.25.1
 
-RUN apk add --no-cache bash mongodb-tools aws-cli zip unzip curl
+# Metadata definition.
+LABEL authors="me@vila.net.br"
 
+RUN apk add --no-cache bash aws-cli zip unzip curl go git
+RUN go install github.com/mongodb/mongo-tools/mongodump/main@latest && \
+    mv /root/go/bin/main /usr/bin/mongodump && \
+    chmod +x /usr/bin/mongodump
+    
 COPY bin/backup.sh /root
 
 RUN chmod +x /root/*.sh
