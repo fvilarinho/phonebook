@@ -1,7 +1,7 @@
 resource "linode_object_storage_bucket" "phonebook" {
   region = "us-iad-2"
   label  = local.build.name
-  acl    = "public-read" 
+  acl    = "public-read"
 }
 
 resource "linode_object_storage_key" "phonebook" {
