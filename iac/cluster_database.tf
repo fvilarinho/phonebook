@@ -92,7 +92,7 @@ metadata:
   name: database-backup
   namespace: ${local.build.name}
 spec:
-  schedule: "0 * * * *"
+  schedule: "0 0 * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1
